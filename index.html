@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loulous privater PDF-Zerschneider & Lern-Suite</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Poppins for an elegant feel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- JS Libraries for PDF, Zipping, and Sound -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.min.js"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.7.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #FFF0F5; /* Lavender Blush */
+            --bg-card: #FFFFFF;
+            --primary: #DB2777; /* Fuchsia-600 */
+            --secondary: #9333EA; /* Purple-600 */
+            --accent: #F472B6; /* Pink-400 */
+            --text-dark: #333;
+            --text-light: #666;
+            --border-color: #FBCFE8; /* Pink-200 */
+            --input-bg: #FFFFFF;
+            --input-border: #D1D5DB;
+        }
+
+        html.dark {
+            --bg-main: #2a0033;
+            --bg-card: #450a4d;
+            --primary: #F472B6;
+            --secondary: #C084FC;
+            --accent: #DB2777;
+            --text-dark: #F3E8FF;
+            --text-light: #D8B4FE;
+            --border-color: #7e22ce;
+            --input-bg: #581c87; /* purple-900 */
+            --input-border: #7e22ce; /* purple-700 */
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-dark);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            grid-template-rows: auto;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: repeat(3, 1fr);
+                grid-template-rows: auto;
+            }
+        }
+        
+        @media (min-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: repeat(4, 1fr);
+                grid-template-rows: auto;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border-radius: 1.5rem;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 20px rgba(219, 39, 119, 0.05);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            min-height: 220px;
+        }
+        
+        html.dark .card {
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .card:hover:not(.disabled) {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 25px rgba(219, 39, 119, 0.1);
+        }
+        
+        html.dark .card:hover:not(.disabled) {
+             box-shadow: 0 15px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: #F8F8F8;
+        }
+        
+        html.dark .card.disabled {
+             background-color: rgba(30, 30, 30, 0.3);
+        }
+
+        .card-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+        }
+        .card-title i {
+            margin-right: 0.5rem;
+        }
+
+        .card-description {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            flex-grow: 1;
+        }
+
+        .main-upload-card {
+            grid-column: span 1;
+        }
+         @media (min-width: 768px) {
+            .main-upload-card {
+                grid-column: 1 / 3;
+            }
+        }
+        @media (min-width: 1024px) {
+            .main-upload-card {
+                grid-column: 1 / 3;
+            }
+        }
+        
+        .note-bank-card {
+             grid-column: span 1;
+             grid-row: span 2;
+        }
+
+        @media (min-width: 768px) {
+           .note-bank-card {
+                grid-column: 3 / 4;
+                grid-row: 1 / 4;
+            }
+        }
+         @media (min-width: 1024px) {
+           .note-bank-card {
+                grid-column: 4 / 5;
+                grid-row: 1 / 4;
+            }
+        }
+
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 100;
+        }
+        .modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background: var(--bg-card);
+            color: var(--text-dark);
+            padding: 2rem;
+            border-radius: 1.5rem;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .btn-primary:hover {
+             background-color: var(--accent);
+        }
+        
+        .btn-secondary {
+            background-color: var(--secondary);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .btn-secondary:hover {
+             background-color: #a855f7; /* purple-500 */
+        }
+        
+        .social-lock {
+            transition: color 0.3s ease;
+        }
+        .social-lock.locked {
+            color: var(--primary);
+        }
+        .social-lock.unlocked {
+            color: #16A34A; /* green-600 */
+        }
+        
+        input[type="text"] {
+            background-color: var(--input-bg);
+            border-color: var(--input-border);
+            color: var(--text-dark);
+        }
+
+        [contenteditable="true"] {
+            outline: 2px solid var(--primary);
+            border-radius: 4px;
+            padding: 0 2px;
+        }
+
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- Social Media Sidebar -->
+    <aside class="fixed top-0 left-0 h-full bg-white/70 backdrop-blur-sm p-4 z-50 transform -translate-x-full md:translate-x-0 transition-transform duration-300 shadow-lg border-r border-pink-200 w-64 md:w-20 hover:w-64 group overflow-hidden dark:bg-purple-900/50 dark:border-purple-700">
+        <div class="flex flex-col h-full">
+            <h2 class="text-2xl font-bold text-pink-600 mb-2 group-hover:block hidden dark:text-pink-400">Loulou</h2>
+             <p class="text-xs text-pink-500 mb-8 group-hover:block hidden dark:text-pink-400">Motivation</p>
+
+            <div id="social-links-container" class="space-y-4">
+                <a href="https://instagram.com" target="_blank" class="social-link flex items-center p-2 rounded-lg text-gray-700 hover:bg-pink-100 hover:text-pink-600 dark:text-gray-300 dark:hover:bg-purple-800 dark:hover:text-pink-400">
+                    <i data-lucide="instagram" class="w-6 h-6"></i>
+                    <span class="ml-4 font-semibold group-hover:block hidden">Instagram</span>
+                </a>
+                <a href="https://tiktok.com" target="_blank" class="social-link flex items-center p-2 rounded-lg text-gray-700 hover:bg-pink-100 hover:text-pink-600 dark:text-gray-300 dark:hover:bg-purple-800 dark:hover:text-pink-400">
+                    <i data-lucide="music-4" class="w-6 h-6"></i>
+                    <span class="ml-4 font-semibold group-hover:block hidden">TikTok</span>
+                </a>
+                <a href="https://pinterest.com" target="_blank" class="social-link flex items-center p-2 rounded-lg text-gray-700 hover:bg-pink-100 hover:text-pink-600 dark:text-gray-300 dark:hover:bg-purple-800 dark:hover:text-pink-400">
+                    <i data-lucide="pinterest" class="w-6 h-6"></i>
+                    <span class="ml-4 font-semibold group-hover:block hidden">Pinterest</span>
+                </a>
+                 <a href="https://www.youtube.com/results?search_query=lustige+tiervideos+katzen+hunde" target="_blank" class="social-link flex items-center p-2 rounded-lg text-gray-700 hover:bg-pink-100 hover:text-pink-600 dark:text-gray-300 dark:hover:bg-purple-800 dark:hover:text-pink-400">
+                    <i data-lucide="cat" class="w-6 h-6"></i>
+                    <span class="ml-4 font-semibold group-hover:block hidden">Tier-Videos</span>
+                </a>
+                <a href="https://www.netflix.com" target="_blank" class="social-link flex items-center p-2 rounded-lg text-gray-700 hover:bg-pink-100 hover:text-pink-600 dark:text-gray-300 dark:hover:bg-purple-800 dark:hover:text-pink-400">
+                    <i data-lucide="clapperboard" class="w-6 h-6"></i>
+                    <span class="ml-4 font-semibold group-hover:block hidden">Netflix</span>
+                </a>
+                <a href="https://www.amazon.de/primevideo" target="_blank" class="social-link flex items-center p-2 rounded-lg text-gray-700 hover:bg-pink-100 hover:text-pink-600 dark:text-gray-300 dark:hover:bg-purple-800 dark:hover:text-pink-400">
+                    <i data-lucide="tv" class="w-6 h-6"></i>
+                    <span class="ml-4 font-semibold group-hover:block hidden">Prime Video</span>
+                </a>
+            </div>
+
+            <div class="mt-auto text-center">
+                 <div id="lock-status" class="social-lock locked flex flex-col items-center">
+                     <i id="lock-icon" data-lucide="timer" class="w-10 h-10"></i>
+                     <span id="lock-timer" class="text-sm mt-2 font-mono">25:00</span>
+                     <p class="text-xs text-gray-500 mt-1 group-hover:block hidden dark:text-gray-400">Fokuszeit läuft...</p>
+                 </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="md:ml-20">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800 dark:text-gray-200">Hallo, Loulou!</h1>
+                <p class="text-gray-500 dark:text-gray-400">Deine persönliche Kommandozentrale für ein produktives Studium.</p>
+            </div>
+             <div class="flex items-center space-x-4">
+                 <!-- Dark Mode Toggle -->
+                <div class="flex items-center">
+                    <i data-lucide="sun" class="text-yellow-500"></i>
+                    <label for="dark-mode-toggle" class="relative inline-flex items-center cursor-pointer mx-2">
+                        <input type="checkbox" id="dark-mode-toggle" class="sr-only peer">
+                        <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600 dark:bg-gray-700"></div>
+                    </label>
+                    <i data-lucide="moon" class="text-purple-400"></i>
+                </div>
+                <!-- Pomodoro Timer -->
+                <div id="pomodoro-widget" class="card p-4 flex flex-col items-center w-64">
+                    <div class="flex items-center text-purple-600 mb-2 dark:text-purple-400">
+                        <i data-lucide="timer" class="w-5 h-5 mr-2"></i>
+                        <h3 class="font-semibold">Pomodoro-Uhr</h3>
+                    </div>
+                    <div id="pomodoro-time" class="text-4xl font-bold font-mono text-gray-800 dark:text-gray-200">25:00</div>
+                    <div class="flex space-x-2 mt-3">
+                        <button id="pomodoro-start" class="p-2 rounded-full bg-pink-100 text-pink-600 hover:bg-pink-200 dark:bg-purple-800 dark:text-pink-400 dark:hover:bg-purple-700"><i data-lucide="play" class="w-5 h-5"></i></button>
+                        <button id="pomodoro-stop" class="p-2 rounded-full bg-pink-100 text-pink-600 hover:bg-pink-200 dark:bg-purple-800 dark:text-pink-400 dark:hover:bg-purple-700"><i data-lucide="pause" class="w-5 h-5"></i></button>
+                        <button id="pomodoro-reset" class="p-2 rounded-full bg-pink-100 text-pink-600 hover:bg-pink-200 dark:bg-purple-800 dark:text-pink-400 dark:hover:bg-purple-700"><i data-lucide="rotate-cw" class="w-5 h-5"></i></button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Grid -->
+        <div class="dashboard-grid">
+            
+            <!-- 1. PDF Upload -->
+            <div id="upload-card" class="card main-upload-card justify-center items-center cursor-pointer bg-pink-50 border-2 border-dashed border-pink-300 hover:bg-pink-100 dark:bg-purple-900/50 dark:border-purple-600 dark:hover:bg-purple-800/60">
+                <input type="file" id="pdf-upload-input" class="hidden" accept=".pdf">
+                <div class="text-center">
+                    <i data-lucide="upload-cloud" class="w-16 h-16 text-pink-400 mx-auto"></i>
+                    <p class="card-title justify-center mt-4">PDF hochladen</p>
+                    <p class="card-description">Ziehe deine Datei hierher oder klicke zum Auswählen.</p>
+                    <p id="file-info" class="text-sm font-semibold text-purple-600 mt-2 dark:text-purple-400"></p>
+                </div>
+            </div>
+
+            <!-- 2. PDF Teilen -->
+            <button id="split-card" class="card disabled items-start text-left">
+                <h3 class="card-title"><i data-lucide="scissors"></i>PDF Teilen</h3>
+                <p class="card-description">Zerlege große Dokumente in kleinere, übersichtliche Teile.</p>
+            </button>
+
+            <!-- 3. Lern-Chat -->
+            <button id="learn-card" class="card disabled items-start text-left">
+                <h3 class="card-title"><i data-lucide="message-circle"></i>Interaktives Lernen</h3>
+                <p class="card-description">Stelle Fragen zu deinem Dokument an die KI.</p>
+            </button>
+            
+            <!-- 4. Zusammenfassung -->
+            <button id="summary-card" class="card disabled items-start text-left">
+                <h3 class="card-title"><i data-lucide="book-marked"></i>KI-Zusammenfassung</h3>
+                <p class="card-description">Erhalte eine prägnante Zusammenfassung deines Dokuments.</p>
+            </button>
+
+            <!-- 5. Quiz Generator -->
+            <button id="quiz-card" class="card disabled items-start text-left">
+                <h3 class="card-title"><i data-lucide="brain-circuit"></i>KI-Quiz-Generator</h3>
+                <p class="card-description">Überprüfe dein Wissen mit einem Multiple-Choice-Quiz.</p>
+            </button>
+
+            <!-- 6. Gamification -->
+            <button id="game-card" class="card items-start text-left bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900 dark:to-fuchsia-900">
+                <h3 class="card-title !text-purple-600 dark:!text-purple-300"><i data-lucide="gamepad-2"></i>Minispiel-Pause</h3>
+                <p class="card-description">Navigiere den Flappy Bluttropfen durch die Nadeln!</p>
+            </button>
+
+            <!-- Lernhilfen APPs Card -->
+            <div class="card items-start text-left">
+                <h3 class="card-title"><i data-lucide="app-window"></i>Lernhilfen</h3>
+                <p class="card-description mb-4">Nützliche KI-Tools für dein Studium.</p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full mt-auto">
+                    <!-- Notebook -->
+                    <a href="https://notebook.google.com/" target="_blank" class="flex flex-col items-center p-2 rounded-lg text-center transition-colors hover:bg-pink-100 dark:hover:bg-purple-800">
+                        <div class="w-12 h-12 rounded-lg bg-yellow-400 text-white flex items-center justify-center mb-2">
+                            <i data-lucide="notebook" class="w-7 h-7"></i>
+                        </div>
+                        <span class="text-xs font-medium">Notizbuch</span>
+                    </a>
+                    <!-- Gemini -->
+                    <a href="https://gemini.google.com" target="_blank" class="flex flex-col items-center p-2 rounded-lg text-center transition-colors hover:bg-pink-100 dark:hover:bg-purple-800">
+                        <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center mb-2">
+                            <i data-lucide="sparkles" class="w-7 h-7"></i>
+                        </div>
+                        <span class="text-xs font-medium">Gemini</span>
+                    </a>
+                    <!-- Grok -->
+                    <a href="https://grok.x.ai" target="_blank" class="flex flex-col items-center p-2 rounded-lg text-center transition-colors hover:bg-pink-100 dark:hover:bg-purple-800">
+                        <div class="w-12 h-12 rounded-lg bg-gray-800 text-white flex items-center justify-center mb-2">
+                            <i data-lucide="bot" class="w-7 h-7"></i>
+                        </div>
+                        <span class="text-xs font-medium">Grok</span>
+                    </a>
+                    <!-- Grokipedia -->
+                    <div class="flex flex-col items-center p-2 rounded-lg text-center opacity-50 cursor-not-allowed">
+                        <div class="w-12 h-12 rounded-lg bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 flex items-center justify-center mb-2">
+                            <i data-lucide="book-x" class="w-7 h-7"></i>
+                        </div>
+                        <span class="text-xs font-medium">Grokipedia</span>
+                        <span class="text-[10px] text-gray-400 dark:text-gray-500">(bald)</span>
+                    </div>
+                </div>
+            </div>
+            
+             <!-- DPU Login -->
+            <a href="https://www.dp-uni.ac.at/" target="_blank" class="card items-start text-left bg-gradient-to-br from-pink-50 to-rose-100 dark:from-fuchsia-900 dark:to-rose-900 hover:shadow-lg">
+                <h3 class="card-title !text-rose-600 dark:!text-rose-300"><i data-lucide="graduation-cap"></i>DPU Login</h3>
+                <p class="card-description">Direkter Link zum Login deiner Universität.</p>
+            </a>
+
+
+            <!-- 7. To-Do-Liste -->
+            <div id="todo-card" class="card items-start text-left lg:col-span-2">
+                <h3 class="card-title"><i data-lucide="check-square"></i>To-Do-Liste</h3>
+                <div class="w-full h-full flex flex-col">
+                    <div class="flex mb-4">
+                        <input type="text" id="todo-input" class="w-full p-2 border rounded-l-lg focus:ring-pink-500 focus:border-pink-500 dark:placeholder-gray-400" placeholder="Neue Aufgabe...">
+                        <button id="add-todo-btn" class="btn-primary rounded-l-none px-4"><i data-lucide="plus"></i></button>
+                    </div>
+                    <ul id="todo-list" class="overflow-y-auto flex-grow space-y-2 pr-1">
+                        <!-- To-do items will be here -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 8. Datennotizbank -->
+            <div class="card note-bank-card">
+                <h3 class="card-title"><i data-lucide="database"></i>Datennotizbank</h3>
+                <p class="card-description mb-4">Dein persönliches Logbuch aller Dokumente.</p>
+                <div id="note-bank-content" class="overflow-y-auto h-full space-y-2 pr-2">
+                    <!-- Entries will be populated here -->
+                </div>
+            </div>
+
+        </div>
+    </main>
+    
+    <!-- Modals -->
+    <!-- File Selection Modal -->
+    <div id="file-selection-modal" class="modal">
+        <div class="modal-content relative max-w-md">
+             <button class="absolute top-4 right-4 text-gray-400 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white" onclick="closeModal('file-selection-modal')"><i data-lucide="x"></i></button>
+            <h2 class="text-2xl font-bold text-pink-600 mb-4 dark:text-pink-400">Datei auswählen</h2>
+            <p class="text-gray-600 mb-6 dark:text-gray-300">Welche Datei möchtest du für diese Aktion verwenden?</p>
+            <div id="file-selection-list" class="space-y-2">
+                <!-- File list will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- PDF Splitter Modal -->
+    <div id="split-modal" class="modal">
+        <div class="modal-content relative">
+            <button class="absolute top-4 right-4 text-gray-400 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white" onclick="closeModal('split-modal')"><i data-lucide="x"></i></button>
+            <h2 class="text-2xl font-bold text-pink-600 mb-4 dark:text-pink-400">PDF Teilen</h2>
+            <p class="text-gray-600 mb-6 dark:text-gray-300">Wähle die Seiten aus, an denen das Dokument geteilt werden soll.</p>
+            <div id="page-selection-container" class="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4 max-h-96 overflow-y-auto p-4 bg-gray-50 rounded-lg border dark:bg-purple-900/50 dark:border-purple-700">
+                <!-- Page thumbnails will be here -->
+            </div>
+            <div class="flex items-center justify-end mt-6 space-x-4">
+                 <button id="ai-suggest-split" class="btn-secondary flex items-center">
+                    <i data-lucide="sparkles" class="w-5 h-5 mr-2"></i> KI-Vorschlag
+                </button>
+                <button id="split-pdf-button" class="btn-primary">Jetzt Teilen & Herunterladen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lern-Chat Modal -->
+    <div id="learn-modal" class="modal">
+        <div class="modal-content relative flex flex-col h-[80vh]">
+            <button class="absolute top-4 right-4 text-gray-400 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white" onclick="closeModal('learn-modal')"><i data-lucide="x"></i></button>
+            <h2 class="text-2xl font-bold text-pink-600 mb-4 dark:text-pink-400">Lern-Chat mit Gemini</h2>
+            <div id="chat-window" class="flex-grow bg-gray-50 rounded-lg p-4 overflow-y-auto mb-4 border dark:bg-purple-900/50 dark:border-purple-700">
+                <div class="chat-message bot p-3 rounded-lg bg-pink-100 dark:bg-purple-800 max-w-md">
+                    Hallo! Ich bin dein persönlicher Tutor. Stelle mir eine beliebige Frage zum Inhalt deines Dokuments.
+                </div>
+            </div>
+            <div class="flex">
+                <input type="text" id="chat-input" class="w-full p-3 border rounded-l-lg focus:ring-pink-500 focus:border-pink-500 dark:placeholder-gray-400" placeholder="Frage etwas...">
+                <button id="chat-send" class="btn-primary rounded-l-none">Senden</button>
+            </div>
+        </div>
+    </div>
+    
+     <!-- Summary Modal -->
+    <div id="summary-modal" class="modal">
+        <div class="modal-content relative">
+            <button class="absolute top-4 right-4 text-gray-400 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white" onclick="closeModal('summary-modal')"><i data-lucide="x"></i></button>
+            <h2 class="text-2xl font-bold text-pink-600 mb-4 dark:text-pink-400">KI-Zusammenfassung</h2>
+            <div id="summary-content" class="prose max-w-none bg-gray-50 rounded-lg p-4 border max-h-96 overflow-y-auto dark:bg-purple-900/50 dark:border-purple-700 dark:text-gray-300">
+                <!-- Summary will be here -->
+            </div>
+            <div class="flex justify-end mt-6">
+                <button id="copy-summary-btn" class="btn-secondary flex items-center">
+                    <i data-lucide="copy" class="w-5 h-5 mr-2"></i> Text kopieren
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quiz Modal -->
+    <div id="quiz-modal" class="modal">
+        <div class="modal-content relative">
+             <button class="absolute top-4 right-4 text-gray-400 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white" onclick="closeModal('quiz-modal')"><i data-lucide="x"></i></button>
+            <h2 class="text-2xl font-bold text-pink-600 mb-4 dark:text-pink-400">KI-Wissens-Quiz</h2>
+            <div id="quiz-container">
+                <!-- Quiz content generated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Modal -->
+    <div id="game-modal" class="modal">
+        <div class="modal-content relative !p-0 !max-w-xl aspect-video overflow-hidden">
+             <button class="absolute top-2 right-2 text-white bg-black/30 rounded-full p-1 z-10" onclick="closeModal('game-modal')"><i data-lucide="x"></i></button>
+            <canvas id="game-canvas"></canvas>
+        </div>
+    </div>
+
+<script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.worker.min.js`;
+
+    // --- STATE MANAGEMENT ---
+    let fileLog = JSON.parse(localStorage.getItem('fileLog')) || [];
+    let todos = JSON.parse(localStorage.getItem('todos')) || [];
+    let activeFileId = null; // To keep track of the file being used
+
+    // --- DOM ELEMENTS ---
+    const uploadCard = document.getElementById('upload-card');
+    const fileInput = document.getElementById('pdf-upload-input');
+    const fileInfo = document.getElementById('file-info');
+    const actionCards = {
+        split: document.getElementById('split-card'),
+        learn: document.getElementById('learn-card'),
+        quiz: document.getElementById('quiz-card'),
+        summary: document.getElementById('summary-card'),
+    };
+    const noteBankContent = document.getElementById('note-bank-content');
+    const darkModeToggle = document.getElementById('dark-mode-toggle');
+    const htmlEl = document.documentElement;
+
+    // --- INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', () => {
+        setupEventListeners();
+        renderNoteBank();
+        renderTodos();
+        updateDashboardUI();
+        
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            htmlEl.classList.add('dark');
+            darkModeToggle.checked = true;
+        }
+    });
+
+    function setupEventListeners() {
+        uploadCard.addEventListener('click', () => fileInput.click());
+        uploadCard.addEventListener('dragover', (e) => { e.preventDefault(); uploadCard.classList.add('bg-pink-200'); });
+        uploadCard.addEventListener('dragleave', () => uploadCard.classList.remove('bg-pink-200'));
+        uploadCard.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadCard.classList.remove('bg-pink-200');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type === 'application/pdf') { handleFileUpload(files[0]); }
+        });
+        fileInput.addEventListener('change', (e) => { if (e.target.files.length > 0) { handleFileUpload(e.target.files[0]); }});
+
+        // Event listeners now use the file selection prompt
+        actionCards.split.addEventListener('click', () => !actionCards.split.classList.contains('disabled') && promptForFile(openSplitModal));
+        actionCards.learn.addEventListener('click', () => !actionCards.learn.classList.contains('disabled') && promptForFile(openLearnModal));
+        actionCards.quiz.addEventListener('click', () => !actionCards.quiz.classList.contains('disabled') && promptForFile(openQuizModal));
+        actionCards.summary.addEventListener('click', () => !actionCards.summary.classList.contains('disabled') && promptForFile(openSummaryModal));
+        
+        document.getElementById('game-card').addEventListener('click', openGameModal);
+
+        darkModeToggle.addEventListener('change', () => {
+            if (darkModeToggle.checked) { htmlEl.classList.add('dark'); localStorage.setItem('theme', 'dark');
+            } else { htmlEl.classList.remove('dark'); localStorage.setItem('theme', 'light'); }
+        });
+
+        document.getElementById('add-todo-btn').addEventListener('click', addTodo);
+        document.getElementById('todo-input').addEventListener('keyup', (e) => { if (e.key === 'Enter') { addTodo(); }});
+        
+        document.getElementById('copy-summary-btn').addEventListener('click', () => {
+            const summaryContent = document.getElementById('summary-content');
+            const textToCopy = summaryContent.innerText;
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const btn = document.getElementById('copy-summary-btn');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="check" class="w-5 h-5 mr-2"></i> Kopiert!`;
+            lucide.createIcons();
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }, 2000);
+        });
+    }
+    
+    // --- UI UPDATE FUNCTIONS ---
+    function updateDashboardUI() {
+        if (fileLog.length > 0) {
+            Object.values(actionCards).forEach(card => card.classList.remove('disabled'));
+        } else {
+            Object.values(actionCards).forEach(card => card.classList.add('disabled'));
+        }
+    }
+
+    // --- FILE HANDLING ---
+    async function handleFileUpload(file) {
+        fileInfo.textContent = `Lade: ${file.name}...`;
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                // We need to pass a Uint8Array to pdf.js
+                const fileData = new Uint8Array(e.target.result);
+                const loadingTask = pdfjsLib.getDocument({ data: fileData });
+                const pdfDoc = await loadingTask.promise;
+                fileInfo.textContent = `Analysiere Text...`;
+                let textContent = '';
+                for (let i = 1; i <= pdfDoc.numPages; i++) {
+                    const page = await pdfDoc.getPage(i);
+                    const pageText = await page.getTextContent();
+                    textContent += pageText.items.map(item => item.str).join(' ') + '\n\n';
+                }
+                 // Store file data as a base64 string for easier JSON serialization
+                const fileDataAsBase64 = btoa(String.fromCharCode.apply(null, fileData));
+                logFile(file.name, fileDataAsBase64, textContent);
+                fileInfo.textContent = `Fertig: ${file.name}`;
+            } catch (error) {
+                console.error("Error processing PDF:", error);
+                fileInfo.textContent = `Fehler bei der PDF-Verarbeitung.`;
+                updateDashboardUI();
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+    
+    // --- MODAL CONTROLS ---
+    function openModal(modalId) { document.getElementById(modalId).classList.add('active'); }
+    function closeModal(modalId) { 
+        document.getElementById(modalId).classList.remove('active'); 
+        if (modalId === 'game-modal' && game.animationFrameId) {
+            cancelAnimationFrame(game.animationFrameId);
+            game.animationFrameId = null;
+        }
+    }
+
+    // --- FILE SELECTION ---
+    async function promptForFile(actionCallback) {
+        if (fileLog.length === 0) {
+            alert("Bitte lade zuerst eine PDF-Datei hoch.");
+            return;
+        }
+        if (fileLog.length === 1) {
+            actionCallback(fileLog[0].id);
+            return;
+        }
+        const fileSelectionModal = document.getElementById('file-selection-modal');
+        const fileList = document.getElementById('file-selection-list');
+        fileList.innerHTML = '';
+        fileLog.forEach(file => {
+            const fileButton = document.createElement('button');
+            fileButton.className = 'w-full text-left p-3 bg-gray-100 rounded-lg hover:bg-pink-100 transition dark:bg-purple-800 dark:hover:bg-purple-700';
+            fileButton.textContent = file.name;
+            fileButton.onclick = () => { closeModal('file-selection-modal'); actionCallback(file.id); };
+            fileList.appendChild(fileButton);
+        });
+        openModal('file-selection-modal');
+    }
+
+    // --- NOTE BANK LOGIC ---
+    function logFile(fileName, fileData, textContent) {
+        const newEntry = { id: Date.now(), name: fileName, date: new Date().toLocaleDateString('de-DE'), status: 'Neu', fileData, textContent };
+        fileLog.unshift(newEntry);
+        saveAndRenderNotes();
+        updateDashboardUI();
+    }
+    
+    function updateStatus(id, newStatus) {
+        const entry = fileLog.find(item => item.id === id);
+        if (entry) { entry.status = newStatus; saveAndRenderNotes(); }
+    }
+    function deleteLogEntry(id) {
+        fileLog = fileLog.filter(item => item.id !== id);
+        saveAndRenderNotes();
+        updateDashboardUI();
+    }
+    function saveAndRenderNotes() { 
+        localStorage.setItem('fileLog', JSON.stringify(fileLog)); 
+        renderNoteBank(); 
+    }
+    
+    function toggleRename(id) {
+        const nameEl = document.getElementById(`name-${id}`);
+        nameEl.contentEditable = 'true';
+        nameEl.focus();
+        const range = document.createRange();
+        range.selectNodeContents(nameEl);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+    }
+
+    function handleRenameKey(event, id) {
+        if (event.key === 'Enter') {
+            event.preventDefault(); // prevent new line
+            saveRename(id);
+        }
+    }
+
+    function saveRename(id) {
+        const nameEl = document.getElementById(`name-${id}`);
+        if (nameEl.contentEditable === 'true') {
+            nameEl.contentEditable = 'false';
+            const newName = nameEl.textContent.trim();
+            const entry = fileLog.find(item => item.id === id);
+            if (entry && newName) {
+                entry.name = newName;
+                saveAndRenderNotes();
+            } else {
+                renderNoteBank();
+            }
+        }
+    }
+
+    function renderNoteBank() {
+        noteBankContent.innerHTML = '';
+        if (fileLog.length === 0) {
+            noteBankContent.innerHTML = `<div class="text-center text-gray-400 p-4 dark:text-gray-500">Noch keine Dateien hochgeladen.</div>`;
+            return;
+        }
+        fileLog.forEach(entry => {
+            const statusColors = { 'Neu': 'bg-blue-100 text-blue-800', 'Offen': 'bg-yellow-100 text-yellow-800', 'Behandelt': 'bg-green-100 text-green-800' };
+            const darkStatusColors = { 'Neu': 'dark:bg-blue-900/50 dark:text-blue-300', 'Offen': 'dark:bg-yellow-900/50 dark:text-yellow-300', 'Behandelt': 'dark:bg-green-900/50 dark:text-green-300' };
+            const div = document.createElement('div');
+            div.className = 'p-3 bg-gray-50 rounded-lg border border-gray-200 dark:bg-purple-900/30 dark:border-purple-800';
+            div.innerHTML = `
+                 <div class="flex items-center justify-between mb-2">
+                    <span id="name-${entry.id}" class="font-semibold text-sm truncate flex-grow" onblur="saveRename(${entry.id})" onkeydown="handleRenameKey(event, ${entry.id})">${entry.name}</span>
+                    <button onclick="toggleRename(${entry.id})" class="text-gray-400 hover:text-purple-600 p-1 rounded-full hover:bg-purple-100 dark:hover:bg-purple-800 transition-colors ml-2 flex-shrink-0">
+                        <i data-lucide="pencil" class="w-3 h-3"></i>
+                    </button>
+                </div>
+                <div class="flex justify-between items-center text-xs text-gray-500 dark:text-gray-400">
+                    <span>${entry.date}</span>
+                    <div class="flex items-center space-x-2">
+                        <select onchange="updateStatus(${entry.id}, this.value)" class="text-xs rounded-md border-gray-300 focus:ring-pink-500 focus:border-pink-500 ${statusColors[entry.status]} ${darkStatusColors[entry.status]} dark:bg-purple-800 dark:border-purple-600">
+                            <option value="Neu" ${entry.status === 'Neu' ? 'selected' : ''}>Neu</option>
+                            <option value="Offen" ${entry.status === 'Offen' ? 'selected' : ''}>Offen</option>
+                            <option value="Behandelt" ${entry.status === 'Behandelt' ? 'selected' : ''}>Behandelt</option>
+                        </select>
+                        <button onclick="deleteLogEntry(${entry.id})" class="text-red-400 hover:text-red-600 p-1 rounded-full hover:bg-red-100 transition-colors dark:hover:bg-red-900/50">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>`;
+            noteBankContent.appendChild(div);
+        });
+        lucide.createIcons();
+    }
+
+
+    // --- PDF SPLITTER LOGIC ---
+    let selectedPages = [];
+    async function openSplitModal(fileId) {
+        const fileEntry = fileLog.find(f => f.id === fileId);
+        if (!fileEntry || !fileEntry.fileData) return alert("Fehler: Datei nicht gefunden.");
+
+        openModal('split-modal');
+        const pageContainer = document.getElementById('page-selection-container');
+        pageContainer.innerHTML = `<div class="col-span-full text-center p-8"><div class="animate-spin rounded-full h-12 w-12 border-b-2 border-pink-600 mx-auto"></div><p class="mt-4">Lade Seiten...</p></div>`;
+        
+        const fileData = new Uint8Array(atob(fileEntry.fileData).split("").map(c => c.charCodeAt(0)));
+
+        const pdfDoc = await pdfjsLib.getDocument({ data: fileData }).promise;
+        selectedPages = [1];
+        const pagesHTML = [];
+        for (let i = 1; i <= pdfDoc.numPages; i++) {
+            const page = await pdfDoc.getPage(i);
+            const viewport = page.getViewport({ scale: 0.5 });
+            const canvas = document.createElement('canvas');
+            canvas.height = viewport.height; canvas.width = viewport.width;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            pagesHTML.push(`<div id="page-${i}" class="border-2 p-1 rounded-md cursor-pointer ${i === 1 ? 'border-pink-500' : 'border-transparent'}" onclick="togglePageSelection(${i})"><img src="${canvas.toDataURL()}" class="w-full h-auto rounded-sm"><p class="text-center text-xs mt-1">${i}</p></div>`);
+        }
+        pageContainer.innerHTML = pagesHTML.join('');
+
+        document.getElementById('split-pdf-button').onclick = async () => {
+            const btn = document.getElementById('split-pdf-button');
+            btn.textContent = 'Verarbeite...'; btn.disabled = true;
+            try {
+                const { PDFDocument } = PDFLib;
+                const zip = new JSZip();
+                const sourcePdfBytes = fileData;
+                selectedPages.sort((a, b) => a - b);
+                let ranges = []; let lastSplit = 0;
+                for (const pageNum of selectedPages) {
+                    if (pageNum > 1) { ranges.push({ start: lastSplit + 1, end: pageNum - 1 }); lastSplit = pageNum - 1; }
+                }
+                ranges.push({ start: lastSplit + 1, end: pdfDoc.numPages });
+
+                for (let i = 0; i < ranges.length; i++) {
+                    const range = ranges[i];
+                    if (range.start > range.end) continue;
+                    const sourceDoc = await PDFDocument.load(sourcePdfBytes);
+                    const newDoc = await PDFDocument.create();
+                    const pageIndices = Array.from({ length: range.end - range.start + 1 }, (_, k) => k + range.start - 1);
+                    const copiedPages = await newDoc.copyPages(sourceDoc, pageIndices);
+                    copiedPages.forEach(page => newDoc.addPage(page));
+                    const pdfBytes = await newDoc.save();
+                    zip.file(`Teil_${i + 1}_(Seiten_${range.start}-${range.end}).pdf`, pdfBytes);
+                }
+                const zipBlob = await zip.generateAsync({ type: 'blob' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(zipBlob);
+                link.download = `${fileEntry.name.replace('.pdf', '')}_geteilt.zip`;
+                link.click();
+                URL.revokeObjectURL(link.href);
+                closeModal('split-modal');
+            } catch (error) { console.error("PDF Split Error:", error); alert("Fehler beim Teilen des PDFs.");
+            } finally { btn.textContent = 'Jetzt Teilen & Herunterladen'; btn.disabled = false; }
+        };
+        
+        document.getElementById('ai-suggest-split').onclick = () => {
+            const totalPages = pageContainer.children.length;
+            
+            // Clear previous selections (except page 1)
+            selectedPages.forEach(pNum => {
+                if (pNum !== 1) {
+                    const pageDiv = document.getElementById(`page-${pNum}`);
+                    pageDiv.classList.remove('border-pink-500');
+                    pageDiv.classList.add('border-transparent');
+                }
+            });
+
+            selectedPages = [1];
+            
+            // Suggest a split every 5 pages, as an example
+            for (let i = 5; i <= totalPages; i += 5) {
+                if (!selectedPages.includes(i)) {
+                    selectedPages.push(i);
+                    const pageDiv = document.getElementById(`page-${i}`);
+                    pageDiv.classList.add('border-pink-500');
+                    pageDiv.classList.remove('border-transparent');
+                }
+            }
+        };
+    }
+    
+    function togglePageSelection(pageNum) {
+        if (pageNum === 1) return; // Can't deselect the first page
+        const pageDiv = document.getElementById(`page-${pageNum}`);
+        const index = selectedPages.indexOf(pageNum);
+
+        if (index > -1) {
+            selectedPages.splice(index, 1); // Remove page from selection
+        } else {
+            selectedPages.push(pageNum); // Add page to selection
+        }
+        // Visually toggle selection state
+        pageDiv.classList.toggle('border-pink-500');
+        pageDiv.classList.toggle('border-transparent');
+    }
+    
+    // --- GEMINI API CALLER ---
+    async function callGemini(userPrompt, isJson = false) {
+        const apiKey = ""; // Provided by environment
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+        const payload = { contents: [{ parts: [{ text: userPrompt }] }] };
+        if (isJson) {
+            payload.generationConfig = {
+                responseMimeType: "application/json",
+                responseSchema: {
+                    type: "ARRAY",
+                    items: { type: "OBJECT", properties: { question: { type: "STRING" }, options: { type: "ARRAY", items: { type: "STRING" } }, answer: { type: "STRING" } }, required: ["question", "options", "answer"] }
+                }
+            };
+        }
+        try {
+            const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const result = await response.json();
+            if (!response.ok || !result.candidates) { console.error('Gemini API Error:', result); throw new Error(result.error?.message || `API-Fehler: ${response.status}`); }
+            const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) throw new Error("Keine Antwort von der KI erhalten.");
+            return text;
+        } catch (error) { console.error("Fetch Error:", error); throw error; }
+    }
+
+    // --- LERN-CHAT LOGIC ---
+    const chatWindow = document.getElementById('chat-window');
+    const chatInput = document.getElementById('chat-input');
+    const chatSendBtn = document.getElementById('chat-send');
+
+    async function openLearnModal(fileId) {
+        const fileEntry = fileLog.find(f => f.id === fileId);
+        if (!fileEntry) return;
+        activeFileId = fileId;
+        openModal('learn-modal');
+    }
+
+    async function handleChatSend() {
+        const fileEntry = fileLog.find(f => f.id === activeFileId);
+        const userQuery = chatInput.value.trim();
+        if (!userQuery || !fileEntry || !fileEntry.textContent) return;
+        appendChatMessage(userQuery, 'user');
+        chatInput.value = '';
+        const thinkingDiv = appendChatMessage('...', 'bot', true);
+        try {
+            const prompt = `Du bist ein hilfsbereiter Lern-Tutor. Beantworte die Frage des Benutzers AUSSCHLIESSLICH basierend auf dem folgenden Kontext. Wenn die Antwort nicht im Text zu finden ist, sage: "Ich konnte dazu im Dokument keine Informationen finden." Antworte auf Deutsch.\n\nKONTEXT:\n---\n${fileEntry.textContent.substring(0, 15000)}\n---\n\nFRAGE: ${userQuery}`;
+            const botResponse = await callGemini(prompt);
+            thinkingDiv.remove();
+            appendChatMessage(botResponse, 'bot');
+        } catch (error) {
+            thinkingDiv.remove();
+            appendChatMessage(`Fehler: ${error.message}`, 'bot');
+        }
+    }
+    chatSendBtn.onclick = handleChatSend;
+    chatInput.onkeyup = (e) => e.key === 'Enter' && handleChatSend();
+
+    function appendChatMessage(message, sender, isLoading = false) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `chat-message p-3 rounded-lg max-w-md ${sender === 'user' ? 'bg-purple-600 text-white self-end ml-auto' : 'bg-pink-100 dark:bg-purple-800'}`;
+        if (isLoading) {
+             messageDiv.innerHTML = `<div class="flex items-center space-x-2"><div class="w-2 h-2 bg-pink-400 rounded-full animate-pulse"></div><div class="w-2 h-2 bg-pink-400 rounded-full animate-pulse" style="animation-delay: 0.2s;"></div><div class="w-2 h-2 bg-pink-400 rounded-full animate-pulse" style="animation-delay: 0.4s;"></div></div>`;
+        } else {
+            messageDiv.textContent = message;
+        }
+        chatWindow.appendChild(messageDiv);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+        return messageDiv;
+    }
+    
+    // --- SUMMARY LOGIC ---
+    async function openSummaryModal(fileId) {
+        const fileEntry = fileLog.find(f => f.id === fileId);
+        if (!fileEntry) return;
+        openModal('summary-modal');
+        const summaryContent = document.getElementById('summary-content');
+        summaryContent.innerHTML = `<div class="text-center p-8"><div class="animate-spin rounded-full h-12 w-12 border-b-2 border-pink-600 mx-auto"></div><p class="mt-4">Erstelle Zusammenfassung...</p></div>`;
+        try {
+            const prompt = `Fasse den folgenden Text prägnant zusammen. Strukturiere die Zusammenfassung mit einer Hauptüberschrift (Markdown H2) und den wichtigsten Punkten als Aufzählung (Markdown-Liste). Antworte auf Deutsch.\n\nKONTEXT:\n---\n${fileEntry.textContent.substring(0, 15000)}\n---`;
+            const summaryText = await callGemini(prompt);
+            summaryContent.innerHTML = summaryText.replace(/^## (.*$)/gm, '<h3 class="font-bold text-lg mb-2">$1</h3>').replace(/^\* (.*$)/gm, '<li class="ml-4">$1</li>').replace(/\n/g, '<br>');
+        } catch (error) {
+            summaryContent.innerHTML = `<p class="text-red-500">Zusammenfassung konnte nicht erstellt werden. (${error.message})</p>`;
+        }
+    }
+
+    // --- QUIZ LOGIC ---
+    const synth = new Tone.Synth().toDestination();
+    async function openQuizModal(fileId) {
+        const fileEntry = fileLog.find(f => f.id === fileId);
+        if (!fileEntry) return;
+        openModal('quiz-modal');
+        const quizContainer = document.getElementById('quiz-container');
+        quizContainer.innerHTML = `<div class="text-center p-8"><div class="animate-spin rounded-full h-12 w-12 border-b-2 border-pink-600 mx-auto"></div><p class="mt-4">Generiere Quiz...</p></div>`;
+        try {
+            const prompt = `Erstelle aus dem folgenden Text ein Multiple-Choice-Quiz mit 4 Fragen. Jede Frage soll 4 Antwortmöglichkeiten haben (eine richtig). Gib das Ergebnis als JSON-Array zurück.\n\nKONTEXT:\n---\n${fileEntry.textContent.substring(0, 15000)}\n---`;
+            const jsonText = await callGemini(prompt, true);
+            renderQuiz(JSON.parse(jsonText));
+        } catch (error) {
+            quizContainer.innerHTML = `<p class="text-red-500 text-center">Quiz konnte nicht erstellt werden. (${error.message})</p>`;
+        }
+    }
+    function renderQuiz(quizData) {
+        const quizContainer = document.getElementById('quiz-container');
+        quizContainer.innerHTML = '';
+        quizData.forEach((q, index) => {
+            const questionEl = document.createElement('div');
+            questionEl.className = 'mb-6';
+            questionEl.innerHTML = `<p class="font-semibold mb-2">${index + 1}. ${q.question}</p>`;
+            const optionsEl = document.createElement('div');
+            optionsEl.className = 'space-y-2';
+            q.options.forEach(option => {
+                const optionBtn = document.createElement('button');
+                optionBtn.className = 'w-full text-left p-3 bg-gray-100 rounded-lg hover:bg-pink-100 transition quiz-option dark:bg-purple-800 dark:hover:bg-purple-700';
+                optionBtn.dataset.questionIndex = index;
+                optionBtn.textContent = option;
+                optionBtn.onclick = () => checkAnswer(index, option, optionBtn, quizData);
+                optionsEl.appendChild(optionBtn);
+            });
+            questionEl.appendChild(optionsEl);
+            quizContainer.appendChild(questionEl);
+        });
+    }
+    function checkAnswer(qIndex, selectedOption, btn, quizData) {
+        const question = quizData[qIndex];
+        const allOptions = document.querySelectorAll(`#quiz-container button[data-question-index="${qIndex}"]`);
+        allOptions.forEach(b => b.disabled = true);
+        if (selectedOption === question.answer) {
+            btn.className += ' !bg-green-200 border-2 border-green-500 dark:!bg-green-800';
+            synth.triggerAttackRelease("C5", "8n");
+        } else {
+            btn.className += ' !bg-red-200 border-2 border-red-500 dark:!bg-red-800';
+            synth.triggerAttackRelease("C3", "8n");
+            allOptions.forEach(b => { if (b.textContent === question.answer) b.className += ' !bg-green-200 border-2 border-green-500 dark:!bg-green-800'; });
+        }
+    }
+    
+    // --- TODO LIST LOGIC ---
+    const todoInput = document.getElementById('todo-input');
+    const todoList = document.getElementById('todo-list');
+    function renderTodos() {
+        todoList.innerHTML = '';
+        if (todos.length === 0) {
+            todoList.innerHTML = `<p class="text-center text-gray-400 p-4 dark:text-gray-500">Keine Aufgaben vorhanden.</p>`;
+            return;
+        }
+        todos.forEach((todo, index) => {
+            const li = document.createElement('li');
+            li.className = `flex items-center justify-between p-2 rounded-lg transition-colors ${todo.completed ? 'bg-green-100 text-gray-500 line-through dark:bg-green-900/50 dark:text-gray-400' : 'bg-gray-100 dark:bg-purple-800/60'}`;
+            li.innerHTML = `
+                <span class="cursor-pointer flex-grow" onclick="toggleTodo(${index})">${todo.text}</span>
+                <button onclick="deleteTodo(${index})" class="text-red-400 hover:text-red-600 ml-2 p-1 rounded-full hover:bg-red-100 dark:hover:bg-red-900/50">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>`;
+            todoList.appendChild(li);
+        });
+        lucide.createIcons();
+    }
+    function addTodo() {
+        const text = todoInput.value.trim();
+        if (text) { todos.unshift({ text, completed: false }); todoInput.value = ''; saveAndRenderTodos(); }
+    }
+    function toggleTodo(index) { todos[index].completed = !todos[index].completed; saveAndRenderTodos(); }
+    function deleteTodo(index) { todos.splice(index, 1); saveAndRenderTodos(); }
+    function saveAndRenderTodos() { localStorage.setItem('todos', JSON.stringify(todos)); renderTodos(); }
+
+    // --- POMODORO LOGIC ---
+    const pomodoroTime = document.getElementById('pomodoro-time');
+    const lockTimer = document.getElementById('lock-timer');
+    const lockStatus = document.getElementById('lock-status');
+    let timerInterval, totalSeconds = 25 * 60, isRunning = false, isBreak = false;
+    
+    function updateTimerDisplay() {
+        const minutes = Math.floor(totalSeconds / 60); const seconds = totalSeconds % 60;
+        const display = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        pomodoroTime.textContent = display; lockTimer.textContent = display;
+    }
+    
+    function manageSocialLock(lock) {
+        const lockIconEl = document.getElementById('lock-icon');
+        const lockStatusEl = document.getElementById('lock-status');
+        if (lock) {
+            lockStatusEl.classList.add('locked'); lockStatusEl.classList.remove('unlocked');
+            if(lockIconEl) lockIconEl.outerHTML = `<i id="lock-icon" data-lucide="timer" class="w-10 h-10"></i>`;
+        } else {
+            lockStatusEl.classList.remove('locked'); lockStatusEl.classList.add('unlocked');
+            if(lockIconEl) lockIconEl.outerHTML = `<i id="lock-icon" data-lucide="party-popper" class="w-10 h-10"></i>`;
+        }
+        lucide.createIcons();
+    }
+    
+    document.getElementById('pomodoro-start').onclick = () => {
+        if (isRunning) return;
+        isRunning = true;
+        manageSocialLock(true);
+        timerInterval = setInterval(() => {
+            if (totalSeconds > 0) {
+                totalSeconds--;
+                updateTimerDisplay();
+            } else {
+                clearInterval(timerInterval);
+                isRunning = false;
+                isBreak = !isBreak;
+                totalSeconds = isBreak ? 5 * 60 : 25 * 60;
+                updateTimerDisplay();
+                manageSocialLock(!isBreak);
+                
+                if (Notification.permission === "granted") {
+                    new Notification(`Pomodoro: Zeit für ${isBreak ? 'eine Pause!' : 'die nächste Runde!'}`);
+                } else if (Notification.permission !== "denied") {
+                    Notification.requestPermission();
+                }
+            }
+        }, 1000);
+    };
+
+    document.getElementById('pomodoro-stop').onclick = () => { clearInterval(timerInterval); isRunning = false; };
+    
+    document.getElementById('pomodoro-reset').onclick = () => {
+        clearInterval(timerInterval); isRunning = false; isBreak = false;
+        totalSeconds = 25 * 60; updateTimerDisplay(); manageSocialLock(true);
+    };
+    updateTimerDisplay();
+     
+
+    // --- GAME LOGIC: Flappy Blood Drop ---
+    const gameCanvas = document.getElementById('game-canvas');
+    const gameCtx = gameCanvas.getContext('2d');
+    const game = { player: { x: 50, y: 150, width: 20, height: 25, velocity: 0, gravity: 0.3, lift: -6 }, pipes: [], pipeWidth: 50, pipeGap: 120, pipeInterval: 120, frameCount: 0, score: 0, gameOver: false, animationFrameId: null };
+    function openGameModal() { openModal('game-modal'); resizeCanvas(); resetGame(); if(!game.animationFrameId) gameLoop(); }
+    function resizeCanvas() { const parent = gameCanvas.parentElement; gameCanvas.width = parent.clientWidth; gameCanvas.height = parent.clientHeight; }
+    function gameInput(e) { if (e.code === 'Space' || e.type === 'mousedown') { game.player.velocity = game.player.lift; if(game.gameOver) resetGame(); } }
+    function resetGame() { game.player.y = gameCanvas.height / 2; game.player.velocity = 0; game.pipes = []; game.score = 0; game.frameCount = 0; game.gameOver = false; }
+    function gameLoop() { updateGame(); drawGame(); if(!game.gameOver) { game.animationFrameId = requestAnimationFrame(gameLoop); } }
+    function updateGame() {
+        game.player.velocity += game.player.gravity; game.player.y += game.player.velocity;
+        if (game.player.y + game.player.height > gameCanvas.height || game.player.y < 0) game.gameOver = true;
+        if (game.frameCount % game.pipeInterval === 0) {
+            const topPipeHeight = Math.random() * (gameCanvas.height - game.pipeGap - 100) + 50;
+            game.pipes.push({ x: gameCanvas.width, y: 0, width: game.pipeWidth, height: topPipeHeight, isTop: true });
+            game.pipes.push({ x: gameCanvas.width, y: topPipeHeight + game.pipeGap, width: game.pipeWidth, height: gameCanvas.height - topPipeHeight - game.pipeGap, isTop: false });
+        }
+        let scored = false;
+        game.pipes.forEach(pipe => {
+            pipe.x -= 2;
+            if (game.player.x < pipe.x + pipe.width && game.player.x + game.player.width > pipe.x && game.player.y < pipe.y + pipe.height && game.player.y + game.player.height > pipe.y) game.gameOver = true;
+            if(!scored && pipe.isTop && pipe.x + pipe.width < game.player.x) { game.score++; scored = true; }
+        });
+        game.pipes = game.pipes.filter(pipe => pipe.x + pipe.width > 0);
+        game.frameCount++;
+    }
+    function drawGame() {
+        gameCtx.fillStyle = '#E0F7FA'; gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+        gameCtx.fillStyle = '#E53935'; gameCtx.beginPath();
+        gameCtx.moveTo(game.player.x, game.player.y + game.player.height / 2);
+        gameCtx.bezierCurveTo(game.player.x, game.player.y - 10, game.player.x + game.player.width, game.player.y - 10, game.player.x + game.player.width, game.player.y + game.player.height / 2);
+        gameCtx.bezierCurveTo(game.player.x + game.player.width, game.player.y + game.player.height, game.player.x, game.player.y + game.player.height, game.player.x, game.player.y + game.player.height / 2);
+        gameCtx.fill(); gameCtx.fillStyle = 'white'; gameCtx.beginPath();
+        gameCtx.arc(game.player.x + game.player.width/1.5, game.player.y + game.player.height/3, 2, 0, Math.PI * 2); gameCtx.fill();
+        game.pipes.forEach(pipe => {
+            gameCtx.fillStyle = '#B0BEC5'; gameCtx.fillRect(pipe.x, pipe.y, pipe.width, pipe.height);
+            const needleWidth = 10, needleBaseWidth = 20;
+            if (pipe.isTop) {
+                gameCtx.fillStyle = '#78909C'; gameCtx.fillRect(pipe.x + (pipe.width - needleBaseWidth)/2, pipe.y + pipe.height - 20, needleBaseWidth, 20);
+                gameCtx.fillStyle = '#CFD8DC'; gameCtx.fillRect(pipe.x + (pipe.width - needleWidth)/2, pipe.y + pipe.height - 40, needleWidth, 20);
+            } else {
+                gameCtx.fillStyle = '#78909C'; gameCtx.fillRect(pipe.x + (pipe.width - needleBaseWidth)/2, pipe.y, needleBaseWidth, 20);
+                gameCtx.fillStyle = '#CFD8DC'; gameCtx.fillRect(pipe.x + (pipe.width - needleWidth)/2, pipe.y + 20, needleWidth, 20);
+            }
+        });
+        gameCtx.fillStyle = '#37474F'; gameCtx.font = '30px Poppins'; gameCtx.fillText(`Score: ${Math.floor(game.score/2)}`, 10, 30);
+        if (game.gameOver) {
+            gameCtx.fillStyle = 'rgba(0,0,0,0.5)'; gameCtx.fillRect(0,0,gameCanvas.width, gameCanvas.height);
+            gameCtx.fillStyle = 'white'; gameCtx.font = '40px Poppins'; gameCtx.textAlign = 'center';
+            gameCtx.fillText('Game Over', gameCanvas.width / 2, gameCanvas.height / 2 - 20);
+            gameCtx.font = '20px Poppins';
+            gameCtx.fillText('Klicken zum Neustarten', gameCanvas.width / 2, gameCanvas.height / 2 + 20);
+            gameCtx.textAlign = 'left';
+        }
+    }
+    window.addEventListener('resize', resizeCanvas);
+    document.addEventListener('keydown', gameInput);
+    gameCanvas.addEventListener('mousedown', gameInput);
+</script>
+</body>
+</html>
+
